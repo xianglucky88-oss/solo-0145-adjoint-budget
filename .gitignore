@@ -1,0 +1,5 @@
+# Local outputs for Adjoint Budget
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

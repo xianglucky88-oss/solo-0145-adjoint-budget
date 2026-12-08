@@ -1,0 +1,24 @@
+{
+  "language": "Python 3.11.2",
+  "platform": "Linux",
+  "project_shape": "library",
+  "source_extensions": [
+    ".py"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q adjbudget examples",
+  "workflow_checks": [
+    {
+      "workflow_id": "fork",
+      "command": "python3 -B -m examples.forked_gradient fork"
+    },
+    {
+      "workflow_id": "normalized",
+      "command": "python3 -B -m examples.forked_gradient normalized"
+    },
+    {
+      "workflow_id": "deep",
+      "command": "python3 -B -m examples.forked_gradient deep"
+    }
+  ]
+}

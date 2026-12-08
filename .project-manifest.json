@@ -1,0 +1,136 @@
+{
+  "name": "Adjoint Budget",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "graph",
+      "responsibility": "定义并编译可达计算图，检查输入与张量形状",
+      "paths": [
+        "adjbudget/definition.py",
+        "adjbudget/graph.py",
+        "adjbudget/order.py",
+        "adjbudget/shape.py",
+        "adjbudget/arity.py",
+        "adjbudget/leaf.py",
+        "adjbudget/feeds.py",
+        "adjbudget/vector.py"
+      ]
+    },
+    {
+      "id": "math",
+      "responsibility": "定义张量前向算子和局部向量–雅可比积",
+      "paths": [
+        "adjbudget/rules.py",
+        "adjbudget/primitives.py",
+        "adjbudget/affine.py",
+        "adjbudget/addition.py",
+        "adjbudget/product.py",
+        "adjbudget/rectifier.py",
+        "adjbudget/reduction.py",
+        "adjbudget/normalization.py",
+        "adjbudget/joining.py",
+        "adjbudget/selection.py"
+      ]
+    },
+    {
+      "id": "memory",
+      "responsibility": "追踪逻辑激活，选择保留、淘汰与重算动作",
+      "paths": [
+        "adjbudget/liveness.py",
+        "adjbudget/plan.py",
+        "adjbudget/residency.py",
+        "adjbudget/eviction.py",
+        "adjbudget/execution.py",
+        "adjbudget/cost.py",
+        "adjbudget/metrics.py"
+      ]
+    },
+    {
+      "id": "gradient",
+      "responsibility": "确定目标分支，传播并叠加共享节点余切",
+      "paths": [
+        "adjbudget/activity.py",
+        "adjbudget/targets.py",
+        "adjbudget/seed.py",
+        "adjbudget/cotangents.py",
+        "adjbudget/reverse.py"
+      ]
+    },
+    {
+      "id": "interface",
+      "responsibility": "运行计算并验证方向梯度",
+      "paths": [
+        "adjbudget/__init__.py",
+        "adjbudget/analysis.py",
+        "adjbudget/engine.py",
+        "adjbudget/result.py",
+        "adjbudget/checking.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "fork",
+      "name": "分支共享与紧预算",
+      "entry": "Executor",
+      "module_ids": [
+        "graph",
+        "memory",
+        "gradient",
+        "interface"
+      ],
+      "steps": [
+        "从 Executor 进入示例场景",
+        "在运行后对照结果与边界：(9, 1, 9) 梯度保持一致，峰值从 19 个单元降至 12 个，有一次重算"
+      ],
+      "success": "(9, 1, 9) 梯度保持一致，峰值从 19 个单元降至 12 个，有一次重算",
+      "failure": "预算无法容纳必需激活时报告具体节点",
+      "verification": "python3 -B -m examples.forked_gradient fork"
+    },
+    {
+      "id": "normalized",
+      "name": "跨算子的归一化梯度",
+      "entry": "Executor",
+      "module_ids": [
+        "graph",
+        "math",
+        "gradient",
+        "interface"
+      ],
+      "steps": [
+        "从 Executor 进入示例场景",
+        "在运行后对照结果与边界：极端输入的 softmax 输出与仿射层梯度符合手算"
+      ],
+      "success": "极端输入的 softmax 输出与仿射层梯度符合手算",
+      "failure": "图定义在执行前检查尺寸",
+      "verification": "python3 -B -m examples.forked_gradient normalized"
+    },
+    {
+      "id": "deep",
+      "name": "深图编译与迭代反传",
+      "entry": "Program / Executor",
+      "module_ids": [
+        "graph",
+        "memory",
+        "gradient",
+        "interface"
+      ],
+      "steps": [
+        "从 Program / Executor 进入示例场景",
+        "在运行后对照结果与边界：1200 层链的导数为 1，执行峰值为 2 个单元"
+      ],
+      "success": "1200 层链的导数为 1，执行峰值为 2 个单元",
+      "failure": "存在无效依赖时无法编译计算图",
+      "verification": "python3 -B -m examples.forked_gradient deep"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "定义并编译可达计算图，检查输入与张量形状",
+      "定义张量前向算子和局部向量–雅可比积",
+      "追踪逻辑激活，选择保留、淘汰与重算动作",
+      "确定目标分支，传播并叠加共享节点余切",
+      "运行计算并验证方向梯度"
+    ]
+  }
+}
