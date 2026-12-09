@@ -3,10 +3,11 @@ from .vector import finite_vector
 
 
 class Interpreter:
-    def __init__(self, program, leaves, workspace):
+    def __init__(self, program, leaves, workspace, rules=None):
         self.program = program
         self.leaves = leaves
         self.workspace = workspace
+        self.rules = RULES if rules is None else rules
         self.seen = set()
 
     def require(self, key, protected):
@@ -26,7 +27,7 @@ class Interpreter:
             width = self.program.widths[current]
             self.workspace.make_room(current, width, live | set(node.parents))
             parts = tuple(self.value(parent) for parent in node.parents)
-            value = finite_vector(RULES[node.op].forward(parts, node.args), width)
+            value = finite_vector(self.rules[node.op].forward(parts, node.args), width)
             self.workspace.store(current, value)
             if current in self.seen:
                 self.workspace.work.rematerialized_ops += 1
