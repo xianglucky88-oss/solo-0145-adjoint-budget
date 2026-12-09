@@ -3,9 +3,9 @@ from .cotangents import Cotangents
 from .primitives import RULES
 
 
-def pull_back(program, interpreter, seed, targets, work):
+def pull_back(program, interpreter, seed, targets, work, spend=None):
     active = derivative_region(program, targets)
-    pending = Cotangents(program.widths, work)
+    pending = Cotangents(program.widths, work, spend)
     pending.accumulate(program.output, seed)
     for key in reversed(program.order):
         node = program.nodes[key]
@@ -27,6 +27,9 @@ def pull_back(program, interpreter, seed, targets, work):
             if parent in active:
                 pending.accumulate(parent, contribution)
         work.reverse_ops += 1
+        if spend is not None:
+            spend.reverse()
+            spend.gradient()
     gradients = {}
     for key in targets:
         value = pending.withdraw(key)

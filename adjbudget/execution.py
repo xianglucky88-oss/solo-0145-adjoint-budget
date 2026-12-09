@@ -3,11 +3,12 @@ from .vector import finite_vector
 
 
 class Interpreter:
-    def __init__(self, program, leaves, workspace):
+    def __init__(self, program, leaves, workspace, spend=None):
         self.program = program
         self.leaves = leaves
         self.workspace = workspace
         self.seen = set()
+        self.spend = spend
 
     def require(self, key, protected):
         stack = [(key, 0, set(protected))]
@@ -33,6 +34,8 @@ class Interpreter:
             else:
                 self.workspace.work.forward_ops += 1
                 self.seen.add(current)
+            if self.spend is not None:
+                self.spend.forward()
             stack.pop()
         return self.value(key)
 

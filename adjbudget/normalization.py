@@ -18,4 +18,14 @@ def jacobian_product(seed, reads, args, widths):
     return (tuple(weight * (g - expectation) for weight, g in zip(weights, seed)),)
 
 
-SOFTMAX = Rule(unary_width, probabilities, jacobian_product, (-1,))
+def jacobian_products(seeds, reads, args, widths):
+    weights = reads[0]
+    lanes = tuple(seeds)
+    expectations = tuple(fsum(weight * g for weight, g in zip(weights, seed))
+                         for seed in lanes)
+    return [(tuple(weight * (g - expectation) for weight, g in zip(weights, seed)),)
+            for seed, expectation in zip(lanes, expectations, strict=True)]
+
+
+SOFTMAX = Rule(unary_width, probabilities, jacobian_product, (-1,),
+               jacobian_products)

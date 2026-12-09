@@ -53,7 +53,9 @@
         "adjbudget/targets.py",
         "adjbudget/seed.py",
         "adjbudget/cotangents.py",
-        "adjbudget/reverse.py"
+        "adjbudget/reverse.py",
+        "adjbudget/batch.py",
+        "adjbudget/batched.py"
       ]
     },
     {
@@ -64,7 +66,8 @@
         "adjbudget/analysis.py",
         "adjbudget/engine.py",
         "adjbudget/result.py",
-        "adjbudget/checking.py"
+        "adjbudget/checking.py",
+        "adjbudget/limits.py"
       ]
     }
   ],
@@ -122,6 +125,24 @@
       "success": "1200 层链的导数为 1，执行峰值为 2 个单元",
       "failure": "存在无效依赖时无法编译计算图",
       "verification": "python3 -B -m examples.forked_gradient deep"
+    },
+    {
+      "id": "batched",
+      "name": "批量损失与整批额度",
+      "entry": "Executor",
+      "module_ids": [
+        "gradient",
+        "memory",
+        "interface"
+      ],
+      "steps": [
+        "从 Executor 进入示例场景",
+        "按提交顺序为每项请求返回损失值与输入梯度，并对照逐项独立求导",
+        "在整批前向、求导与中间梯度空间额度下核对实际用量，额度不足时整批失败"
+      ],
+      "success": "合批结果与逐项一致，前向 6 次，共用分支只算一次，额度不足整批失败",
+      "failure": "额度不足时不返回部分结果，抛出 BatchLimit",
+      "verification": "python3 -B -m examples.forked_gradient batched"
     }
   ],
   "complexity": {

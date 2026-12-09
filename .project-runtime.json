@@ -19,6 +19,10 @@
     {
       "workflow_id": "deep",
       "command": "python3 -B -m examples.forked_gradient deep"
+    },
+    {
+      "workflow_id": "batched",
+      "command": "python3 -B -m examples.forked_gradient batched"
     }
   ]
 }

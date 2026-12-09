@@ -18,4 +18,8 @@ def scatter(seed, reads, args, widths):
     return (tuple(result),)
 
 
-GATHER = Rule(gather_width, gather, scatter)
+def scatters(seeds, reads, args, widths):
+    return (scatter(seed, reads, args, widths) for seed in seeds)
+
+
+GATHER = Rule(gather_width, gather, scatter, (), scatters)

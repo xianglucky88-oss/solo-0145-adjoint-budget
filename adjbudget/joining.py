@@ -22,4 +22,8 @@ def split(seed, reads, args, widths):
     return tuple(pieces)
 
 
-CONCAT = Rule(joined_width, join, split)
+def splits(seeds, reads, args, widths):
+    return (split(seed, reads, args, widths) for seed in seeds)
+
+
+CONCAT = Rule(joined_width, join, split, (), splits)

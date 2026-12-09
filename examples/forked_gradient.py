@@ -3,7 +3,8 @@ import json
 import sys
 from math import isclose
 
-from adjbudget import ActivationLimit, Executor, Program, TensorNode as N, describe
+from adjbudget import (ActivationLimit, BatchLimit, BatchLimits, Executor,
+                       LossRequest, Program, TensorNode as N, describe)
 from adjbudget.checking import verify_direction
 
 
@@ -39,6 +40,41 @@ def run():
             'footprint': asdict(describe(engine.program))}
 
 
+def batched():
+    """Several losses share one forward branch; quotas cover the whole batch."""
+    engine = forked()
+    feed = {'x': (1, -2, 3), 'b': (1, 0, 1)}
+    requests = [LossRequest('loss', wrt=('x',)),
+                LossRequest('loss', wrt=('b',)),
+                LossRequest('loss', seed=(2.0,))]
+    batch = engine.differentiate_batch(feed, requests,
+                                       limits=BatchLimits(forward=6, reverse=6,
+                                                          gradient=18))
+    singles = [engine.differentiate(feed, seed=q.seed, wrt=q.wrt) for q in requests]
+    for got, want in zip(batch, singles):
+        assert got.value == want.value
+        assert dict(got.gradients) == dict(want.gradients)
+    assert batch.work.forward_ops == singles[0].work.forward_ops == 6
+    assert batch.work.forward_ops < sum(item.work.forward_ops for item in singles)
+    assert batch.usage == {'forward': 6, 'reverse': 6, 'gradient': 18, 'activation': 19}
+    assert batch.peak_gradient_cells == 18
+    assert batch[2].gradients['x'] == tuple(2 * v for v in batch[0].gradients['x'])
+    try:
+        engine.differentiate_batch(feed, requests[:1], limits=BatchLimits(forward=5))
+    except BatchLimit as error:
+        assert error.dimension == 'forward' and error.observed == 6
+    else:
+        raise AssertionError('accepted a forward quota below actual use')
+    try:
+        engine.differentiate_batch(feed, requests[:1], limits=BatchLimits(reverse=5))
+    except BatchLimit as error:
+        assert error.dimension == 'reverse'
+    else:
+        raise AssertionError('accepted a reverse quota below actual use')
+    return {'usage': batch.usage,
+            'independent_forward': [item.work.forward_ops for item in singles],
+            'gradients': [list(item.gradients['x']) for item in batch[:1]]}
+
 def normalized():
     weight = ((1., -1.), (1., 2.), (0., -2.))
     graph = Program.compile((N('signal', 'input', args=(2,)), N('bias', 'input', args=(3,)),
@@ -71,6 +107,7 @@ def deep():
 
 
 if __name__ == '__main__':
-    workflows = {'fork': run, 'normalized': normalized, 'deep': deep}
+    workflows = {'fork': run, 'normalized': normalized, 'deep': deep,
+                 'batched': batched}
     names = sys.argv[1:] or tuple(workflows)
     print(json.dumps({name: workflows[name]() for name in names}, sort_keys=True))

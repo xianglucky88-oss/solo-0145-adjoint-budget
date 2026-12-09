@@ -2,11 +2,12 @@ from .vector import add_vectors, finite_vector
 
 
 class Cotangents:
-    def __init__(self, widths, work):
+    def __init__(self, widths, work, spend=None):
         self.pending = {}
         self.widths = widths
         self.work = work
         self.cells = 0
+        self.spend = spend
 
     def accumulate(self, key, contribution):
         value = finite_vector(contribution, self.widths[key])
@@ -16,6 +17,8 @@ class Cotangents:
             self.cells += len(value)
         self.pending[key] = value
         self.work.peak_gradient_cells = max(self.work.peak_gradient_cells, self.cells)
+        if self.spend is not None:
+            self.spend.gradient()
 
     def withdraw(self, key):
         value = self.pending.pop(key, None)

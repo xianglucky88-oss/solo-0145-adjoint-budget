@@ -10,4 +10,8 @@ def mask(seed, reads, args, widths):
     return (tuple(g if x > 0 else 0.0 for g, x in zip(seed, reads[0], strict=True)),)
 
 
-RELU = Rule(unary_width, apply_rectifier, mask, (0,))
+def masks(seeds, reads, args, widths):
+    return (mask(seed, reads, args, widths) for seed in seeds)
+
+
+RELU = Rule(unary_width, apply_rectifier, mask, (0,), masks)

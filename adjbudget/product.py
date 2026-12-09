@@ -15,4 +15,9 @@ def derivative(seed, reads, args, widths):
     return multiply(seed, right), multiply(seed, left)
 
 
-MUL = Rule(same_width, evaluate, derivative, (0, 1))
+def derivatives(seeds, reads, args, widths):
+    left, right = reads
+    return [(multiply(seed, right), multiply(seed, left)) for seed in seeds]
+
+
+MUL = Rule(same_width, evaluate, derivative, (0, 1), derivatives)

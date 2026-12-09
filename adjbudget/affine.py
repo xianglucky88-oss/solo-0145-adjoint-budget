@@ -21,4 +21,15 @@ def transpose_seed(seed, reads, args, widths):
     return tuple(fsum(a * b for a, b in zip(column, seed)) for column in zip(*args)), seed
 
 
-AFFINE = Rule(affine_width, affine_map, transpose_seed)
+def transpose_seeds(seeds, reads, args, widths):
+    # Fold every lane's dot products into one walk over the matrix columns.
+    # Each entry uses the same ``fsum`` order as the single-lane pullback, so
+    # the per-request numbers stay bit-for-bit identical.
+    lanes = tuple(seeds)
+    columns = tuple(tuple(fsum(a * g for a, g in zip(column, seed)) for seed in lanes)
+                    for column in zip(*args))
+    return [(tuple(columns[column][lane] for column in range(len(columns))), seed)
+            for lane, seed in enumerate(lanes)]
+
+
+AFFINE = Rule(affine_width, affine_map, transpose_seed, (), transpose_seeds)
