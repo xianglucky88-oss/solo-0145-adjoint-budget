@@ -11,13 +11,6 @@ python3 -m compileall -q adjbudget examples
 python3 -B -m examples.forked_gradient fork
 ```
 
-也可构建容器。构建时会核对 Python 版本并编译源码，容器的默认命令会运行同一个示例。
-
-```sh
-docker build -t adjbudget .
-docker run --rm --network none adjbudget
-```
-
 | 场景 | 命令 | 核对结果 |
 | --- | --- | --- |
 | 分支共享与紧预算 | `python3 -B -m examples.forked_gradient fork` | (9, 1, 9) 梯度保持一致，峰值从 19 个单元降至 12 个，有一次重算 |
